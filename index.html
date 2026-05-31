@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI-Powered Wound Care Decision Advisor (TIMES)</title>
+    <style>
+        :root {
+            --primary: #1e3a8a;
+            --primary-dark: #0f172a;
+            --accent: #2563eb;
+            --bg-main: #f1f5f9;
+            --border-color: #cbd5e1;
+            --text-dark: #1e293b;
+            --text-muted: #64748b;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-dark);
+            margin: 0;
+            padding: 24px;
+            line-height: 1.5;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            padding: 24px 30px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .header h1 { margin: 0; font-size: 20pt; text-transform: uppercase; }
+        .header p { margin: 5px 0 0 0; color: #93c5fd; font-size: 11pt; }
+        .clinic-tag { text-align: right; font-size: 10.5pt; border-left: 3px solid #3b82f6; padding-left: 15px; }
+
+        .api-section {
+            background: #f8fafc;
+            border: 1px solid var(--border-color);
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .api-section label { font-weight: bold; font-size: 10pt; color: #475569; }
+        .api-section input, .api-section select {
+            padding: 8px 12px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 10pt;
+        }
+        .api-section input { flex: 1; min-width: 250px; }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+        }
+
+        @media (max-width: 850px) {
+            .main-grid { grid-template-columns: 1fr; }
+        }
+
+        .input-panel, .ai-panel {
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 20px;
+            background: #ffffff;
+        }
+
+        h2 { margin-top: 0; font-size: 14pt; color: var(--primary); border-bottom: 2px solid #f1f5f9; padding-bottom: 8px; }
+
+        textarea {
+            width: 100%;
+            height: 150px;
+            padding: 12px;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 11pt;
+            font-family: inherit;
+            box-sizing: border-box;
+            resize: vertical;
+        }
+
+        textarea:focus { border-color: var(--accent); outline: none; }
+
+        .btn-submit {
+            background: var(--accent);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 11pt;
+            font-weight: bold;
+            border-radius: 6px;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 15px;
+            transition: background 0.2s;
+        }
+
+        .btn-submit:hover { background: #1d4ed8; }
+        .btn-submit:disabled { background: #94a3b8; cursor: not-allowed; }
+
+        .ai-response {
+            background: #fafafa;
+            border: 1px dashed #cbd5e1;
+            padding: 15px;
+            border-radius: 6px;
+            min-height: 180px;
+            font-size: 11pt;
+            white-space: pre-wrap; /* Preserves AI line breaks */
+        }
+
+        .loading-spinner {
+            display: none;
+            text-align: center;
+            color: var(--text-muted);
+            font-style: italic;
+            padding: 40px 0;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <div>
+            <h1>TIMES Clinical AI Assistant</h1>
+            <p>Generative Wound Care Decision Matrix System</p>
+        </div>
+        <div class="clinic-tag">Wound Care Unit<br><strong>Klinik Kesihatan Alor Pongsu</strong></div>
+    </div>
+
+    <!-- API Keys Setup Container -->
+    <div class="api-section">
+        <label for="apiProvider">AI Engine:</label>
+        <select id="apiProvider">
+            <option value="openai">OpenAI (GPT-4o / GPT-4o-mini)</option>
+            <option value="groq">Groq Cloud (Llama 3 - Ultra Fast)</option>
+        </select>
+        
+        <label for="apiKey">Your API Key:</label>
+        <input type="password" id="apiKey" placeholder="paste your sk-... or gsk_... key here">
+    </div>
+
+    <div class="main-grid">
+        <!-- User Input Panel -->
+        <div class="input-panel">
+            <h2>Patient Wound Presentation</h2>
+            <p style="font-size: 9.5pt; color: var(--text-muted); margin-top: -5px;">Describe the current tissue, infection, moisture, edge, or periwound skin conditions:</p>
+            <textarea id="clinicalAssessment" placeholder="Example: Patient presents with a venous leg ulcer. Wound bed is covered 40% with yellow slough. Exudate level is high/copious, causing maceration on the surrounding skin. No overt signs of systemic infection, but wound healing is stagnant..."></textarea>
+            <button class="btn-submit" id="generateBtn" onclick="askWoundAI()">Generate TIMES Prescription Matrix</button>
+        </div>
+
+        <!-- AI Output Panel -->
+        <div class="ai-panel">
+            <h2>AI Treatment Strategy Recommendation</h2>
+            <div id="loading" class="loading-spinner">Analyzing case presentation against inventory database...</div>
+            <div id="aiOutput" class="ai-response">Clinical advice will populate here. Enter your API key, type a patient case, and generate an evaluation strategy.</div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Static product master list directly embedded so the AI knows EXACTLY what formulas are physically available in your clinic room
+const productInventory = [
+    "1. Superoxide Solution (Hydrocyn/Electrocyn) [Ingredients: HOCl/NaOCl] - Indications: Cleansing, flushing debris, biofilm disruption (TIMES: T, I, M)",
+    "2. Octenisept Solution [Ingredients: Octenidine Dihydrochloride] - Indications: Antiseptic wash for heavily infected lesions (TIMES: I, E)",
+    "3. Prontosan Solution [Ingredients: 0.1% PHMB + Betaine] - Indications: Biofilm eradication, softening crusted slough (TIMES: T, I)",
+    "4. CuHeal++ Solution [Ingredients: Ionized Copper] - Indications: Chronic indolent wounds, downregulating localized inflammation (TIMES: I, E, S)",
+    "5. Electrocyn Gel [Ingredients: Superoxidized Hydrogel] - Indications: Hydrating dry sloughy beds, anti-pathogen actions (TIMES: T, I, M)",
+    "6. CavidaGel [Ingredients: Hydrogel + Calcium Alginate] - Indications: Autolytic debridement, moisture donation for dry wounds (TIMES: T, M)",
+    "7. Medihoney / Activon Gel [Ingredients: 100% Manuka Honey] - Indications: Enzymatic debridement, malor clearance, high osmotic draw (TIMES: T, I, M)",
+    "8. Flaminal Forte Gel [Ingredients: Enzyme Alginogel System] - Indications: Continuous structural debridement in moderate-to-high fluid wounds (TIMES: T, I, M, E)",
+    "9. Iodosorb Ointment [Ingredients: Cadexomer Iodine] - Indications: Highly infected, sloughy beds with heavy fluid load (TIMES: T, I, M)",
+    "10. Aquacel Ag+ Extra [Ingredients: Hydrofiber Matrix + Silver] - Indications: Heavily exudating, infected wounds, stubborn biofilms (TIMES: I, M, E)",
+    "11. Reinforced Silver CMC [Ingredients: Carboxymethylcellulose + Ionic Silver] - Indications: Moderate-to-heavy exudate under high risk of critical colonization (TIMES: I, M)",
+    "12. Reinforced CMC Dressing [Ingredients: Carboxymethylcellulose non-silver] - Indications: Clean, granular, uninfected wounds with heavy exudate (TIMES: M, E)",
+    "13. Zorflex [Ingredients: 100% Activated Carbon Cloth] - Indications: Highly colonized, heavily infected, or malodorous discharging wound beds (TIMES: I, M)",
+    "14. Deep Seal Alginate [Ingredients: Calcium & Sodium Alginate] - Indications: Deep cavity wounds, minor tracking, high fluid capacity (TIMES: M)",
+    "15. Reno Foam [Ingredients: Standard Polyurethane Foam] - Indications: Clean granulating wounds with moderate to heavy discharges (TIMES: T, M)",
+    "16. Comforte-Seal Foam [Ingredients: Silicone Contact Layer + PU Foam] - Indications: Fragile peri-ulcer skin, moderate drainage, atraumatic changes (TIMES: T, I, M, E, S)",
+    "17. RTD Foam [Ingredients: Polyurethane + Gentian Violet + Methylene Blue] - Indications: Infected or critically colonized wet wounds (TIMES: T, I, M)",
+    "18. Allevyn Foam [Ingredients: Hydrocellular Polyurethane] - Indications: Dynamic fluid management for chronic moderate-to-heavy exuding wounds (TIMES: T, M)",
+    "19. Collovine Lotion [Ingredients: Ovine Collagen + Hyaluronic Acid] - Indications: Periwound skin breakdown, diabetic dermopathy, skin thinning (TIMES: E, S)",
+    "20. Cavilon Lotion / Cream [Ingredients: Durable Barrier Film] - Indications: Protection against incontinence-associated dermatitis or maceration (TIMES: E, S)",
+    "21. Kadermin Spray [Ingredients: Silver Ions + Silicium Dioxide] - Indications: Sealing clean minor weeping surfaces, fragile margins (TIMES: I, M, E)",
+    "22. Sure Skin / Pinkare [Ingredients: Hydrocolloid Dressing] - Indications: Dry to low-exudate superficial wounds, protective friction shield (TIMES: T, M)",
+    "23. Paraffin Gauze Dressing [Ingredients: Tulle Gras Mesh] - Indications: Superficial clean donor sites, minor burns, non-adherent contact layer (TIMES: T, E)"
+];
+
+async function askWoundAI() {
+    const provider = document.getElementById('apiProvider').value;
+    const apiKey = document.getElementById('apiKey').value.trim();
+    const assessmentText = document.getElementById('clinicalAssessment').value.trim();
+    
+    const outputDiv = document.getElementById('aiOutput');
+    const loadingDiv = document.getElementById('loading');
+    const generateBtn = document.getElementById('generateBtn');
+
+    if (!apiKey) {
+        alert("Please enter your API Key first!");
+        return;
+    }
+    if (!assessmentText) {
+        alert("Please type a description of the wound condition.");
+        return;
+    }
+
+    // Adjust visibility flags for text area elements
+    outputDiv.style.display = 'none';
+    loadingDiv.style.display = 'block';
+    generateBtn.disabled = true;
+
+    // Build the system instructions forcing the AI to strictly stay inside your stock list bounds
+    const systemPrompt = `You are an expert clinical wound care consultant assisting staff at Klinik Kesihatan Alor Pongsu. 
+You must analyze the patient's wound description and formulate a structured management strategy explicitly structured around the TIMES framework.
+
+CRITICAL INSTRUCTION: You can ONLY suggest products from our official clinic inventory listed below. Do not recommend external brands or formulas.
+
+OUR CLINIC INVENTORY MASTER LIST:
+${productInventory.join('\n')}
+
+Structure your response clearly as follows:
+1. TIMES CRITICAL ASSESSMENT SUMMARY (Brief breakdown of Tissue, Infection/Inflammation, Moisture, Edge, and Surrounding Skin problems found in the text).
+2. PRIMARY PRODUCT PRESCRIPTION (Name the specific product(s) from our list to manage the wound bed).
+3. PERIWOUND/SURROUNDING SKIN MANAGEMENT (Name the specific product from our list to treat the edge/skin if applicable).
+4. CLINICAL RATIONALE (Why this specific selection fits the presentation parameters based on ingredients).`;
+
+    try {
+        let response;
+        let resultText = "";
+
+        if (provider === "openai") {
+            response = await fetch("https://api.openai.com/v1/chat/completions", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${apiKey}`
+                },
+                body: JSON.stringify({
+                    model: "gpt-4o-mini", // Cost-effective, high-accuracy model
+                    messages: [
+                        { role: "system", content: systemPrompt },
+                        { role: "user", content: `Patient Presentation: ${assessmentText}` }
+                    ],
+                    temperature: 0.2 // Kept low to remain deterministic and safe
+                })
+            });
+            const data = await response.json();
+            if(!response.ok) throw new Error(data.error?.message || "OpenAI error connection occurred.");
+            resultText = data.choices[0].message.content;
+
+        } else if (provider === "groq") {
+            response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${apiKey}`
+                },
+                body: JSON.stringify({
+                    model: "llama3-8b-8192",
+                    messages: [
+                        { role: "system", content: systemPrompt },
+                        { role: "user", content: `Patient Presentation: ${assessmentText}` }
+                    ],
+                    temperature: 0.2
+                })
+            });
+            const data = await response.json();
+            if(!response.ok) throw new Error(data.error?.message || "Groq error connection occurred.");
+            resultText = data.choices[0].message.content;
+        }
+
+        outputDiv.innerText = resultText;
+    } catch (error) {
+        outputDiv.innerText = "⚠️ Error communicating with AI Engine:\n" + error.message;
+        console.error(error);
+    } finally {
+        loadingDiv.style.display = 'none';
+        outputDiv.style.display = 'block';
+        generateBtn.disabled = false;
+    }
+}
+</script>
+
+</body>
+</html>
